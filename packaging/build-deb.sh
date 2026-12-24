@@ -2,6 +2,8 @@
 # Build dist/unikey-rs_<version>_<arch>.deb
 set -eu
 cd "$(dirname "$0")/.."
+# Keep the builder's home directory out of the binary (later prefixes win).
+export RUSTFLAGS="--remap-path-prefix=$HOME=/home --remap-path-prefix=$PWD=/src"
 cargo build --release --locked
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
