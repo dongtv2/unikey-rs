@@ -1,0 +1,58 @@
+#!/bin/sh
+# Turn Unikey-RS on or off for the current user. Run without sudo.
+set -eu
+
+share=/usr/share/unikey-rs
+xkb="${XDG_CONFIG_HOME:-$HOME/.config}/xkb"
+state="${XDG_CONFIG_HOME:-$HOME/.config}/unikey-rs"
+schema=org.gnome.desktop.input-sources
+
+[ "$(id -u)" -ne 0 ] || { echo "Run as your own user, not root." >&2; exit 1; }
+
+enable() {
+    case "${XDG_CURRENT_DESKTOP:-}" in
+        *GNOME*) ;;
+        *) echo "Unikey-RS supports GNOME on Wayland only." >&2; exit 1 ;;
+    esac
+    [ "${XDG_SESSION_TYPE:-}" = wayland ] || { echo "A Wayland session is required." >&2; exit 1; }
+
+    mkdir -p "$xkb/symbols" "$xkb/rules" "$state"
+    cp "$share/xkb/symbols/unikeyvn" "$xkb/symbols/unikeyvn"
+    if [ ! -e "$xkb/rules/evdev.xml" ]; then
+        cp "$share/xkb/rules/evdev.xml" "$xkb/rules/evdev.xml"
+    elif ! grep -q '<name>unikeyvn</name>' "$xkb/rules/evdev.xml"; then
+        echo "Add the unikeyvn <layout> from $share/xkb/rules/evdev.xml to $xkb/rules/evdev.xml, then run this again." >&2
+        exit 1
+    fi
+
+    # Remember the previous input sources once, for `disable`.
+    [ -e "$state/previous-sources" ] || gsettings get $schema sources > "$state/previous-sources"
+    gsettings set $schema sources "[('xkb', 'unikeyvn')]"
+    gsettings set $schema mru-sources "[('xkb', 'unikeyvn')]"
+
+    if ! id -nG "$USER" | grep -qw input; then
+        echo "Reading the keyboard needs the 'input' group. Note: every program running as"
+        echo "you will then be able to read all keystrokes. Adding $USER (asks for sudo)..."
+        sudo usermod -aG input "$USER"
+    fi
+    systemctl --user daemon-reload
+    systemctl --user enable unikey-daemon.service
+    echo "Done. Log out and log in again to finish (US keyboard layout only)."
+}
+
+disable() {
+    systemctl --user disable --now unikey-daemon.service
+    if [ -s "$state/previous-sources" ]; then
+        previous=$(cat "$state/previous-sources")
+        gsettings set $schema sources "$previous"
+        gsettings reset $schema mru-sources
+        rm "$state/previous-sources"
+    fi
+    echo "Disabled. Your input sources were restored."
+}
+
+case "${1:-}" in
+    enable) enable ;;
+    disable) disable ;;
+    *) echo "Usage: unikey-setup enable|disable" >&2; exit 2 ;;
+esac

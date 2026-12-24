@@ -1,0 +1,14 @@
+Unikey-RS
+Copyright (C) 2026 dongthan
+License: GPL-3.0-or-later (full text: /usr/share/common-licenses/GPL-3)
+This program comes with ABSOLUTELY NO WARRANTY.
+
+The Vietnamese input engine (crates/unikey-core) is a modified Rust port of
+`ukengine` from ibus-unikey (https://github.com/vn-input/ibus-unikey):
+  Copyright (C) 2000-2005 Pham Kim Long, LGPL-2.0-or-later,
+  used here under the GPL as LGPL section 3 permits.
+
+This is an independent project, not affiliated with or endorsed by the UniKey
+or ibus-unikey authors.
+
+Licenses of the Rust crates built into the binary: THIRD-PARTY-LICENSES.

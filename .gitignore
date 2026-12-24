@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+.env
+.env.local
+.env.*.local
+*.log
+/dist
+
+# IDE inspection exports
+/code-inspection
+__pycache__/

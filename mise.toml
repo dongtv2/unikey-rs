@@ -1,0 +1,7 @@
+# Sử dụng rustc/cargo 1.93 từ kho chính thức Ubuntu 26.04 để tránh treo mạng rustup.
+# Nếu muốn pin phiên bản rustup riêng sau này, bỏ dấu # dòng dưới:
+# [tools]
+# rust = "stable"
+
+[env]
+RUST_BACKTRACE = "1"

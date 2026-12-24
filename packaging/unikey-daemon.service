@@ -1,0 +1,14 @@
+[Unit]
+Description=Unikey-RS Vietnamese Input Daemon (evdev + uinput)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/unikey-daemon
+Restart=on-failure
+RestartSec=2s
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=graphical-session.target
