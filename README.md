@@ -116,6 +116,38 @@ Nếu đã cài thủ công trước đó, hãy xoá `~/.local/bin/unikey-daemon
 
 ---
 
+## Đồng bộ font tiếng Việt toàn hệ thống (Ubuntu / GNOME / Web)
+
+Font mặc định trên Ubuntu (`Ubuntu Sans`, `Ubuntu Sans Mono`, `DejaVu Sans Mono`) và một số font CSS web (`Helvetica`/`Nimbus Sans`, `Georgia`, `Trebuchet MS`) thiếu nhiều ký tự tiếng Việt có dấu, dễ gây lỗi trộn font lệch nét. Thư mục `packaging/fonts/` cung cấp sẵn **2 cách** đồng bộ sang bộ `Noto Sans` / `Noto Serif` / `Noto Sans Mono` (đủ 100% dấu tiếng Việt) cho toàn bộ hệ thống (GNOME, Terminal, GDM, Snap/Firefox, Flatpak và Web):
+
+### Cách 1: Chạy trực tiếp 1 file script tự chứa (`setup-vi-fonts.sh`)
+
+```bash
+# Cài toàn hệ thống (tự cài fonts-noto-* nếu thiếu, ghi /etc/fonts/conf.d/ và cấu hình GNOME)
+bash packaging/fonts/setup-vi-fonts.sh
+
+# Hoặc tải chạy trực tiếp trên máy Ubuntu mới (không cần clone repo)
+curl -fsSL https://raw.githubusercontent.com/dongtv2/unikey-rs/main/packaging/fonts/setup-vi-fonts.sh | bash
+
+# Tùy chọn khác:
+bash packaging/fonts/setup-vi-fonts.sh --user-only   # Chỉ cấu hình user hiện tại (không cần sudo)
+bash packaging/fonts/setup-vi-fonts.sh --check       # Kiểm tra độ phủ 68 ký tự tiếng Việt
+bash packaging/fonts/setup-vi-fonts.sh --uninstall   # Gỡ cấu hình và khôi phục font cũ
+```
+
+### Cách 2: Đóng gói và cài đặt bằng gói `.deb` (`unikey-vi-fonts`)
+
+```bash
+packaging/build-fonts-deb.sh                         # tạo dist/unikey-vi-fonts_<version>_all.deb
+sudo apt install ./dist/unikey-vi-fonts_*.deb        # tự kéo fonts-noto-*, cấu hình Fontconfig & GNOME schema
+unikey-fonts-setup --check                           # kiểm tra lại sau khi cài
+sudo apt purge unikey-vi-fonts                       # gỡ sạch hoàn toàn
+```
+
+*(Khởi động lại Firefox hoặc các ứng dụng đang mở để nhận cấu hình font mới).*
+
+---
+
 ## Giấy phép
 
 Copyright (C) 2026 dongthan. Phát hành theo **GPL-3.0-or-later** (xem `LICENSE`), **không kèm bất kỳ bảo hành nào**.
