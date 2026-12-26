@@ -41,7 +41,7 @@ cat > "$root/DEBIAN/control" <<CONTROL
 Package: unikey-rs
 Version: $version
 Architecture: $arch
-Maintainer: dongthan <dongthan@localhost>
+Maintainer: dongthan <thanvandong@gmail.com>
 Section: utils
 Priority: optional
 Depends: libc6 (>= $glibc), libgcc-s1, libglib2.0-bin, libnotify-bin, xkb-data, udev, xdg-utils

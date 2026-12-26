@@ -38,6 +38,8 @@ pub struct AppConfig {
     pub auto_restore_non_vn: bool,
     pub start_enabled: bool,
     pub notify_on_toggle: bool,
+    /// Work around inline suggestions in address and search bars.
+    pub fix_autocomplete: bool,
     pub key_delay_us: u64,
 }
 
@@ -51,6 +53,7 @@ impl Default for AppConfig {
             auto_restore_non_vn: true,
             start_enabled: true,
             notify_on_toggle: true,
+            fix_autocomplete: true,
             key_delay_us: 1500,
         }
     }

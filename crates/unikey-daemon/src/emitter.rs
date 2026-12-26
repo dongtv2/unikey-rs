@@ -18,12 +18,13 @@ pub const VIRTUAL_PRODUCT_ID: u16 = 0x554B;
 pub struct Emitter {
     virtual_kb: VirtualDevice,
     key_delay: Duration,
+    fix_autocomplete: bool,
     /// Keys currently held down on the virtual keyboard.
     held: BTreeSet<u16>,
 }
 
 impl Emitter {
-    pub fn new(key_delay_us: u64) -> Result<Self> {
+    pub fn new(key_delay_us: u64, fix_autocomplete: bool) -> Result<Self> {
         let mut keys = AttributeSet::<KeyCode>::new();
         for code in 1u16..=248 {
             keys.insert(KeyCode::new(code));
@@ -49,6 +50,7 @@ impl Emitter {
         Ok(Self {
             virtual_kb,
             key_delay: Duration::from_micros(key_delay_us),
+            fix_autocomplete,
             held: BTreeSet::new(),
         })
     }
@@ -124,6 +126,15 @@ impl Emitter {
         }
         if release_lshift || release_rshift {
             thread::sleep(self.key_delay);
+        }
+
+        // Address and search bars keep an inline suggestion selected, which the first
+        // Backspace would delete instead of the letter. A space replaces the selection,
+        // then one extra Backspace removes the space.
+        let mut backspaces = backspaces;
+        if self.fix_autocomplete && backspaces > 0 {
+            self.tap_key(KeyCode::KEY_SPACE)?;
+            backspaces += 1;
         }
 
         for _ in 0..backspaces {

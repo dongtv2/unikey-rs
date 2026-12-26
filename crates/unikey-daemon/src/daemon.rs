@@ -225,7 +225,7 @@ pub fn run(mut cfg: AppConfig) -> Result<()> {
     // Brief settle delay before grabbing so any Enter key used to start the daemon is released
     thread::sleep(Duration::from_millis(180));
 
-    let mut emitter = Emitter::new(cfg.key_delay_us)?;
+    let mut emitter = Emitter::new(cfg.key_delay_us, cfg.fix_autocomplete)?;
 
     let mut engine = Engine::new(cfg.engine_options());
     engine.set_enabled(cfg.start_enabled);

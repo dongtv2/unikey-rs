@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex};
 const METHODS: [(InputMethodArg, &str); 2] =
     [(InputMethodArg::Telex, "Telex"), (InputMethodArg::Vni, "VNI")];
 const HOMEPAGE: &str = "https://github.com/dongtv2/unikey-rs";
+const ISSUES: &str = "https://github.com/dongtv2/unikey-rs/issues";
+const EMAIL: &str = "thanvandong@gmail.com";
 
 /// Choices made in the menu, applied by the keyboard loop (which owns the engine).
 #[derive(Default)]
@@ -145,12 +147,9 @@ impl ksni::Tray for Indicator {
                     info(concat!("Unikey-RS ", env!("CARGO_PKG_VERSION"))),
                     info("Giấy phép GPL-3.0-or-later"),
                     info("Lõi chuyển từ ukengine (Phạm Kim Long)"),
-                    StandardItem {
-                        label: "Mã nguồn và báo lỗi".into(),
-                        activate: Box::new(|_| open_homepage()),
-                        ..Default::default()
-                    }
-                    .into(),
+                    link("Mã nguồn", HOMEPAGE.into()),
+                    link("Báo lỗi trên GitHub", ISSUES.into()),
+                    link(&format!("Email: {EMAIL}"), format!("mailto:{EMAIL}")),
                 ],
                 ..Default::default()
             }
@@ -169,9 +168,19 @@ fn info(text: &str) -> MenuItem<Indicator> {
     .into()
 }
 
-fn open_homepage() {
+/// A menu line that opens `url` with the desktop's default application.
+fn link(label: &str, url: String) -> MenuItem<Indicator> {
+    StandardItem {
+        label: label.into(),
+        activate: Box::new(move |_| open(&url)),
+        ..Default::default()
+    }
+    .into()
+}
+
+fn open(url: &str) {
     match Command::new("xdg-open")
-        .arg(HOMEPAGE)
+        .arg(url)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -180,7 +189,7 @@ fn open_homepage() {
         Ok(mut child) => {
             std::thread::spawn(move || child.wait());
         }
-        Err(e) => eprintln!("[unikey-daemon] Cannot open {HOMEPAGE}: {e}"),
+        Err(e) => eprintln!("[unikey-daemon] Cannot open {url}: {e}"),
     }
 }
 

@@ -107,6 +107,8 @@ unikey-daemon --check-layout               # chẩn đoán khi không gõ đư�
 
 **Lưu ý bảo mật:** người dùng phải thuộc nhóm `input`, nên mọi chương trình chạy dưới tài khoản đó đều đọc được phím gõ.
 
+**Thanh tìm kiếm / địa chỉ:** để gợi ý tự động không làm sai chữ (`Coộng`), bộ gõ gõ thêm một dấu cách rồi xoá ngay trước khi sửa chữ. Nếu một ứng dụng nào đó bị ảnh hưởng, đặt `fix_autocomplete = false` trong file cấu hình.
+
 **Mật khẩu:** bộ gõ không nhận biết được ô mật khẩu, hãy tắt tiếng Việt (Super+Space) trước khi gõ mật khẩu.
 
 Nếu đã cài thủ công trước đó, hãy xoá `~/.local/bin/unikey-daemon` và `~/.config/systemd/user/unikey-daemon.service` để dùng bản của gói.
@@ -142,6 +144,15 @@ sudo apt purge unikey-vi-fonts                       # gỡ sạch hoàn toàn
 ```
 
 *(Khởi động lại Firefox hoặc các ứng dụng đang mở để nhận cấu hình font mới).*
+
+---
+
+## Liên hệ và báo lỗi
+
+- GitHub Issues: <https://github.com/dongtv2/unikey-rs/issues>
+- Email: <thanvandong@gmail.com>
+
+Khi báo lỗi, hãy cho biết phiên bản (`unikey-daemon --version`), bản Ubuntu, ứng dụng đang gõ, chuỗi phím đã bấm và chữ hiện ra. Đừng gửi nội dung riêng tư hay mật khẩu.
 
 ---
 
