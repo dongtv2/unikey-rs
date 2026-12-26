@@ -2,9 +2,8 @@
 
 Bộ gõ tiếng Việt viết thuần bằng **Rust** (không `unsafe`), gồm:
 - **`unikey-core`**: Port phần lõi xử lý Telex / SimpleTelex / SimpleTelex2 / VNI từ `ibus-unikey/ukengine` sang Rust, hỗ trợ đặt dấu thanh kiểu cũ/mới, bỏ dấu tự do, sửa dấu khi nhấn Backspace, hoàn tác phím đôi (`aaa → aa`, `ddd → dd`, `class → class`) và tự khôi phục từ tiếng Anh (`software `, `window `, `rust `...).
-- **`unikey-daemon`**: Tầng `evdev` + `uinput` chạy nền dưới quyền user (`systemd --user`, không chạy `root`), hỗ trợ cả **GNOME Wayland** lẫn **Warp Terminal**, kèm phím tắt:
+- **`unikey-daemon`**: Tầng `evdev` + `uinput` chạy nền dưới quyền user (`systemd --user`, không chạy `root`), dành cho **GNOME Wayland**, gõ được cả trong terminal lẫn ứng dụng đồ hoạ. Phím tắt:
   - **`Super + Space`** hoặc **`Ctrl + Alt + Z`**: Bật / Tắt gõ tiếng Việt (có thông báo GNOME `notify-send`).
-  - **`Ctrl + Alt + M`**: Chuyển nhanh chế độ xuất Unicode giữa **GNOME/GTK (`hex`)** ↔ **Warp/Terminal (`warp`)** ↔ **Clipboard (`clipboard`)**.
 
 ---
 
@@ -15,7 +14,7 @@ Bộ gõ tiếng Việt viết thuần bằng **Rust** (không `unsafe`), gồm:
 ├── Cargo.toml
 ├── crates/
 │   ├── unikey-core/       # Lõi xử lý tiếng Việt thuần Rust (0 dependency) + bộ unit test
-│   └── unikey-daemon/     # Daemon Linux evdev + uinput + Unicode output cho Wayland & Warp
+│   └── unikey-daemon/     # Daemon Linux evdev + uinput + bảng phím XKB cho GNOME Wayland
 └── packaging/
     ├── 99-unikey-uinput.rules
     └── unikey-daemon.service
@@ -64,18 +63,14 @@ systemctl --user stop unikey-daemon.service
 
 ## Tùy chỉnh cấu hình (`~/.config/unikey-rs/config.toml`)
 
-Chỉnh tệp `~/.config/unikey-rs/config.toml` (đổi `input_method = "vni"`, `output_mode = "warp"`, `modern_tone = true`, ...) rồi khởi động lại service:
+Chỉnh tệp `~/.config/unikey-rs/config.toml` (đổi `input_method = "vni"`, `modern_tone = true`, ...) rồi khởi động lại service:
 ```bash
 systemctl --user restart unikey-daemon.service
 ```
 
-### Lưu ý khi dùng với Warp Terminal vs ứng dụng GNOME
-- Trong **Chrome, Firefox, VS Code, GTK/GNOME apps**: chế độ **`hex`** (`Ctrl+Shift+U`) chạy trực tiếp không chạm vào clipboard.
-- Trong **Warp Terminal** (hoặc terminal không nhận `Ctrl+Shift+U`): bấm **`Ctrl + Alt + M`** để chuyển sang chế độ **`warp`** (`wl-copy` + `Ctrl+Shift+V`, tự lưu & khôi phục clipboard text trước đó).
-
 ---
 
-## Chế độ `xkb` (mặc định, dùng cho cả terminal lẫn ứng dụng đồ hoạ)
+## Bảng phím `unikeyvn`
 
 Daemon gõ mỗi chữ có dấu bằng một phím thật trên bảng phím `unikeyvn`.
 
@@ -96,7 +91,7 @@ systemctl --user disable --now unikey-daemon.service
 gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'Unikey'), ('xkb', 'us')]"
 ```
 
-- Biểu tượng **V / E** trên thanh trên cùng (cần extension AppIndicator): bấm vào rồi chọn **Tiếng Việt**, hoặc nhấp đúp, để chuyển Việt/Anh.
+- Biểu tượng **V / E** trên thanh trên cùng (cần extension AppIndicator): bấm vào rồi chọn **Tiếng Việt**, hoặc nhấp đúp, để chuyển Việt/Anh. Cùng menu đó có mục chọn kiểu gõ **Telex / VNI**, **Đặt dấu kiểu mới** (đổi ngay, được lưu cho lần sau) và **Giới thiệu**.
 
 ---
 
@@ -111,6 +106,8 @@ unikey-daemon --check-layout               # chẩn đoán khi không gõ đư�
 ```
 
 **Lưu ý bảo mật:** người dùng phải thuộc nhóm `input`, nên mọi chương trình chạy dưới tài khoản đó đều đọc được phím gõ.
+
+**Mật khẩu:** bộ gõ không nhận biết được ô mật khẩu, hãy tắt tiếng Việt (Super+Space) trước khi gõ mật khẩu.
 
 Nếu đã cài thủ công trước đó, hãy xoá `~/.local/bin/unikey-daemon` và `~/.config/systemd/user/unikey-daemon.service` để dùng bản của gói.
 

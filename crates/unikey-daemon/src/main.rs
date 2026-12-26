@@ -11,23 +11,19 @@ mod xkb;
 
 use anyhow::Result;
 use clap::Parser;
-use config::{AppConfig, InputMethodArg, OutputMode};
+use config::{AppConfig, InputMethodArg};
 use unikey_core::{Engine, InputMethod, Options};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "unikey-daemon",
     version,
-    about = "Native Rust Vietnamese IME daemon (evdev + uinput) for GNOME Wayland & Warp"
+    about = "Native Rust Vietnamese IME daemon (evdev + uinput) for GNOME Wayland"
 )]
 struct Cli {
     /// Input method: telex, simple-telex, simple-telex2, vni
     #[arg(short = 'm', long)]
     input_method: Option<InputMethodArg>,
-
-    /// Unicode output mode: xkb (unikeyvn layout), hex (GNOME/GTK), warp (wl-copy + Ctrl+Shift+V), clipboard (wl-copy + Ctrl+V)
-    #[arg(short = 'o', long)]
-    output_mode: Option<OutputMode>,
 
     /// Use modern tone placement (hoà, khoẻ, thuỷ) instead of classic (hòa, khỏe, thủy)
     #[arg(long)]
@@ -93,9 +89,6 @@ fn main() -> Result<()> {
     let mut cfg = AppConfig::load_or_default()?;
     if let Some(im) = cli.input_method {
         cfg.input_method = im;
-    }
-    if let Some(om) = cli.output_mode {
-        cfg.output_mode = om;
     }
     if let Some(mt) = cli.modern_tone {
         cfg.modern_tone = mt;

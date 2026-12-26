@@ -44,9 +44,8 @@ Architecture: $arch
 Maintainer: dongthan <dongthan@localhost>
 Section: utils
 Priority: optional
-Depends: libc6 (>= $glibc), libgcc-s1, libglib2.0-bin, libnotify-bin, xkb-data, udev
+Depends: libc6 (>= $glibc), libgcc-s1, libglib2.0-bin, libnotify-bin, xkb-data, udev, xdg-utils
 Recommends: gnome-shell-extension-appindicator
-Suggests: wl-clipboard
 Description: Vietnamese Telex/VNI input for GNOME on Wayland
  Keyboard daemon (evdev and uinput) with its own XKB layout, working in both
  terminals and graphical applications. US keyboard layout only.

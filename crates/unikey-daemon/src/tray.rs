@@ -3,20 +3,36 @@
 
 //! Top-bar V/E indicator (StatusNotifierItem; on GNOME via the AppIndicator extension).
 
+use crate::config::InputMethodArg;
 use ksni::blocking::{Handle, TrayMethods};
-use ksni::menu::CheckmarkItem;
+use ksni::menu::{CheckmarkItem, MenuItem, RadioGroup, RadioItem, StandardItem, SubMenu};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+/// Menu entries of the input method radio group, in order.
+const METHODS: [(InputMethodArg, &str); 2] =
+    [(InputMethodArg::Telex, "Telex"), (InputMethodArg::Vni, "VNI")];
+const HOMEPAGE: &str = "https://github.com/dongtv2/unikey-rs";
+
+/// Choices made in the menu, applied by the keyboard loop (which owns the engine).
+#[derive(Default)]
+pub struct Requests {
+    pub toggle: AtomicBool,
+    pub input_method: Mutex<Option<InputMethodArg>>,
+    pub modern_tone: Mutex<Option<bool>>,
+}
 
 pub struct Indicator {
     enabled: bool,
-    /// Set by a click; the keyboard loop owns the engine and performs the toggle.
-    toggle_requested: Arc<AtomicBool>,
+    input_method: InputMethodArg,
+    modern_tone: bool,
+    requests: Arc<Requests>,
 }
 
 impl Indicator {
     fn request_toggle(&mut self) {
-        self.toggle_requested.store(true, Ordering::SeqCst);
+        self.requests.toggle.store(true, Ordering::SeqCst);
     }
 }
 
@@ -76,22 +92,110 @@ impl ksni::Tray for Indicator {
         self.request_toggle();
     }
 
-    fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
-        vec![CheckmarkItem {
-            label: "Tiếng Việt (Super+Space)".into(),
-            checked: self.enabled,
-            activate: Box::new(Self::request_toggle),
-            ..Default::default()
+    fn menu(&self) -> Vec<MenuItem<Self>> {
+        vec![
+            CheckmarkItem {
+                label: "Tiếng Việt (Super+Space)".into(),
+                checked: self.enabled,
+                activate: Box::new(Self::request_toggle),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            RadioGroup {
+                // Out of range (nothing marked) for the SimpleTelex variants set in the file.
+                selected: METHODS
+                    .iter()
+                    .position(|(m, _)| *m == self.input_method)
+                    .unwrap_or(METHODS.len()),
+                select: Box::new(|tray: &mut Self, index| {
+                    if let Some((method, _)) = METHODS.get(index) {
+                        tray.input_method = *method;
+                        if let Ok(mut request) = tray.requests.input_method.lock() {
+                            *request = Some(*method);
+                        }
+                    }
+                }),
+                options: METHODS
+                    .iter()
+                    .map(|(_, label)| RadioItem {
+                        label: (*label).into(),
+                        ..Default::default()
+                    })
+                    .collect(),
+            }
+            .into(),
+            MenuItem::Separator,
+            CheckmarkItem {
+                label: "Đặt dấu kiểu mới (hoà, thuỷ)".into(),
+                checked: self.modern_tone,
+                activate: Box::new(|tray: &mut Self| {
+                    tray.modern_tone = !tray.modern_tone;
+                    if let Ok(mut request) = tray.requests.modern_tone.lock() {
+                        *request = Some(tray.modern_tone);
+                    }
+                }),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            SubMenu {
+                label: "Giới thiệu".into(),
+                submenu: vec![
+                    info(concat!("Unikey-RS ", env!("CARGO_PKG_VERSION"))),
+                    info("Giấy phép GPL-3.0-or-later"),
+                    info("Lõi chuyển từ ukengine (Phạm Kim Long)"),
+                    StandardItem {
+                        label: "Mã nguồn và báo lỗi".into(),
+                        activate: Box::new(|_| open_homepage()),
+                        ..Default::default()
+                    }
+                    .into(),
+                ],
+                ..Default::default()
+            }
+            .into(),
+        ]
+    }
+}
+
+/// A greyed-out line of text.
+fn info(text: &str) -> MenuItem<Indicator> {
+    StandardItem {
+        label: text.into(),
+        enabled: false,
+        ..Default::default()
+    }
+    .into()
+}
+
+fn open_homepage() {
+    match Command::new("xdg-open")
+        .arg(HOMEPAGE)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        // Reap the child without blocking the menu.
+        Ok(mut child) => {
+            std::thread::spawn(move || child.wait());
         }
-        .into()]
+        Err(e) => eprintln!("[unikey-daemon] Cannot open {HOMEPAGE}: {e}"),
     }
 }
 
 /// Show the indicator. Typing keeps working without it, so failure is only logged.
-pub fn spawn(enabled: bool, toggle_requested: Arc<AtomicBool>) -> Option<Handle<Indicator>> {
+pub fn spawn(
+    enabled: bool,
+    input_method: InputMethodArg,
+    modern_tone: bool,
+    requests: Arc<Requests>,
+) -> Option<Handle<Indicator>> {
     Indicator {
         enabled,
-        toggle_requested,
+        input_method,
+        modern_tone,
+        requests,
     }
     // The daemon may start before GNOME Shell's tray host is ready.
     .assume_sni_available(true)

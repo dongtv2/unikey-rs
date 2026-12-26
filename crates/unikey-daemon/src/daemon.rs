@@ -3,7 +3,7 @@
 
 //! Multi-keyboard `evdev` capture loop, `Ctrl+Alt+Z` toggle, and clean ungrab on exit.
 
-use crate::config::{AppConfig, OutputMode};
+use crate::config::AppConfig;
 use crate::emitter::{Emitter, VIRTUAL_DEVICE_NAME, VIRTUAL_PRODUCT_ID, VIRTUAL_VENDOR_ID};
 use crate::layout;
 use crate::keymap::{is_word_reset_key, keycode_to_ascii, ModifierState};
@@ -205,7 +205,7 @@ impl Drop for Devices {
     }
 }
 
-pub fn run(cfg: AppConfig) -> Result<()> {
+pub fn run(mut cfg: AppConfig) -> Result<()> {
     if discover_keyboards().is_empty() {
         eprintln!(
             "[unikey-daemon] No readable keyboard yet; waiting. If this persists, add your \
@@ -225,26 +225,28 @@ pub fn run(cfg: AppConfig) -> Result<()> {
     // Brief settle delay before grabbing so any Enter key used to start the daemon is released
     thread::sleep(Duration::from_millis(180));
 
-    let mut emitter = Emitter::new(cfg.key_delay_us, cfg.clipboard_delay_ms)?;
+    let mut emitter = Emitter::new(cfg.key_delay_us)?;
 
     let mut engine = Engine::new(cfg.engine_options());
     engine.set_enabled(cfg.start_enabled);
-    let mut output_mode: OutputMode = cfg.output_mode;
     let mut mods = ModifierState::default();
     let mut devices = Devices::default();
     mods.caps_lock = devices.scan();
     let mut last_scan = Instant::now();
-    // Only the XKB output mode depends on the layout.
     let layout_ready = Arc::new(AtomicBool::new(true));
     layout::watch(Arc::clone(&layout_ready));
     let mut was_ready = true;
-    let toggle_requested = Arc::new(AtomicBool::new(false));
-    let indicator = tray::spawn(engine.is_enabled(), Arc::clone(&toggle_requested));
+    let requests = Arc::new(tray::Requests::default());
+    let indicator = tray::spawn(
+        engine.is_enabled(),
+        cfg.input_method,
+        cfg.modern_tone,
+        Arc::clone(&requests),
+    );
 
     eprintln!(
-        "[unikey-daemon] Running | IM={:?} | Output={} | Enabled={} | Toggle=Super+Space,Ctrl+Alt+Z | CycleOutput=Ctrl+Alt+M",
+        "[unikey-daemon] Running | IM={:?} | Enabled={} | Toggle=Super+Space,Ctrl+Alt+Z",
         cfg.input_method,
-        output_mode.label(),
         engine.is_enabled()
     );
 
@@ -257,7 +259,7 @@ pub fn run(cfg: AppConfig) -> Result<()> {
             }
         }
 
-        let ready = output_mode != OutputMode::Xkb || layout_ready.load(Ordering::SeqCst);
+        let ready = layout_ready.load(Ordering::SeqCst);
         if ready != was_ready {
             was_ready = ready;
             engine.reset();
@@ -269,7 +271,29 @@ pub fn run(cfg: AppConfig) -> Result<()> {
             }
         }
 
-        if toggle_requested.swap(false, Ordering::SeqCst) {
+        let chosen = requests.input_method.lock().ok().and_then(|mut r| r.take());
+        if let Some(method) = chosen {
+            cfg.input_method = method;
+            engine.set_options(cfg.engine_options());
+            engine.reset();
+            eprintln!("[unikey-daemon] Input method: {method:?}");
+            if let Err(e) = cfg.save_input_method() {
+                eprintln!("[unikey-daemon] Choice not saved: {e:#}");
+            }
+        }
+
+        let tone = requests.modern_tone.lock().ok().and_then(|mut r| r.take());
+        if let Some(modern) = tone {
+            cfg.modern_tone = modern;
+            engine.set_options(cfg.engine_options());
+            engine.reset();
+            eprintln!("[unikey-daemon] Modern tone placement: {modern}");
+            if let Err(e) = cfg.save_modern_tone() {
+                eprintln!("[unikey-daemon] Choice not saved: {e:#}");
+            }
+        }
+
+        if requests.toggle.swap(false, Ordering::SeqCst) {
             let now_on = toggle(&mut engine, &cfg);
             tray::set_enabled(&indicator, ready && now_on);
         }
@@ -321,25 +345,9 @@ pub fn run(cfg: AppConfig) -> Result<()> {
                                     continue;
                                 }
 
-                                // Cycle Unicode output backend on Ctrl+Alt+M (GNOME Hex <-> Warp <-> Clipboard)
-                                if value == 1
-                                    && key == KeyCode::KEY_M
-                                    && mods.ctrl()
-                                    && mods.alt()
-                                    && !mods.meta()
-                                    && !mods.shift()
-                                {
-                                    output_mode = output_mode.next();
-                                    engine.reset();
-                                    let msg = format!("Output: {}", output_mode.label());
-                                    eprintln!("[unikey-daemon] {msg}");
-                                    send_notification(cfg.notify_on_toggle, "Unikey-RS", &msg);
-                                    continue;
-                                }
-
-                                // Swallow release of consumed shortcut keys Z/M when Ctrl+Alt still held
+                                // Swallow the release of the consumed Z while Ctrl+Alt are still held
                                 if value == 0
-                                    && matches!(key, KeyCode::KEY_Z | KeyCode::KEY_M)
+                                    && key == KeyCode::KEY_Z
                                     && mods.ctrl()
                                     && mods.alt()
                                     && !mods.meta()
@@ -390,7 +398,6 @@ pub fn run(cfg: AppConfig) -> Result<()> {
                                         emitter.emit_replacement(
                                             res.backspaces,
                                             &res.text,
-                                            output_mode,
                                             &mods,
                                         )?;
                                     } else {
@@ -409,7 +416,6 @@ pub fn run(cfg: AppConfig) -> Result<()> {
                                             emitter.emit_replacement(
                                                 res.backspaces,
                                                 &res.text,
-                                                output_mode,
                                                 &mods,
                                             )?;
                                             continue;
