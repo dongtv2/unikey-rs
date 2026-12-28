@@ -10,9 +10,11 @@ use anyhow::{anyhow, Result};
 use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
 use core_graphics::event::{
     CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
-    CGEventType, CallbackResult, EventField,
+    CGEventTapProxy, CGEventType, CallbackResult, EventField,
 };
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
+use foreign_types::ForeignType;
+use objc2_app_kit::NSWorkspace;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -31,6 +33,51 @@ bàn phím. Cấp quyền tại Cài đặt hệ thống > Quyền riêng tư & 
 - macOS cũ hơn: Trợ năng (Accessibility) và Giám sát đầu vào (Input Monitoring)\n\
 Nếu macOS không giữ quyền cho Unikey-RS.app, chạy từ Terminal: packaging/macos/unikey-bg.sh start";
 
+/// Apps whose address or search bar selects an inline suggestion that the first Backspace
+/// would delete instead of the letter.
+const BROWSERS: &[&str] = &[
+    "com.apple.Safari",
+    "com.google.Chrome",
+    "com.google.Chrome.canary",
+    "com.microsoft.edgemac",
+    "com.brave.Browser",
+    "com.vivaldi.Vivaldi",
+    "com.operasoftware.Opera",
+    "org.mozilla.firefox",
+    "company.thebrowser.Browser",
+    "app.zen-browser.zen",
+];
+
+fn is_browser(bundle_id: &str) -> bool {
+    BROWSERS.contains(&bundle_id)
+}
+
+fn frontmost_bundle_id() -> Option<String> {
+    NSWorkspace::sharedWorkspace()
+        .frontmostApplication()
+        .and_then(|app| app.bundleIdentifier())
+        .map(|id| id.to_string())
+}
+
+fn frontmost_is_browser() -> bool {
+    frontmost_bundle_id().is_some_and(|id| is_browser(&id))
+}
+
+/// True while the user is in System Settings or its authentication prompt. Asking for permission then makes macOS
+/// reset the grant the user is in the middle of choosing.
+pub fn settings_is_frontmost() -> bool {
+    // System Settings, and the password / Touch ID prompt it raises.
+    frontmost_bundle_id().is_some_and(|id| {
+        matches!(
+            id.as_str(),
+            "com.apple.systempreferences"
+                | "com.apple.SecurityAgent"
+                | "com.apple.LocalAuthentication.UIAgent"
+                | "com.apple.accessibility.universalAccessAuthWarn"
+        )
+    })
+}
+
 fn notify(enabled: bool, body: &str) {
     if !enabled {
         return;
@@ -43,14 +90,56 @@ fn notify(enabled: bool, body: &str) {
         .spawn();
 }
 
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    /// Insert an event into the stream right after this tap, ahead of any key press that is
+    /// already queued behind the one being handled.
+    fn CGEventTapPostEvent(proxy: CGEventTapProxy, event: core_graphics::sys::CGEventRef);
+}
+
+/// How replacement events enter the system. `UNIKEY_POST=proxy|hid|mixed` overrides the
+/// default, for apps (some WebKit terminals) that drop text typed through the tap proxy.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PostMode {
+    /// Right after our tap, ahead of queued key presses (keeps order when typing fast).
+    Proxy,
+    /// At the start of the HID stream, like a physical keyboard.
+    Hid,
+    /// Backspaces through the proxy, text through the HID stream.
+    Mixed,
+}
+
+impl PostMode {
+    fn from_env() -> Self {
+        match std::env::var("UNIKEY_POST").as_deref() {
+            Ok("hid") => Self::Hid,
+            Ok("mixed") => Self::Mixed,
+            _ => Self::Proxy,
+        }
+    }
+}
+
 struct Poster {
+    mode: PostMode,
+    /// Pause after the replacement, while the tap still holds back the next key press, so a
+    /// slow app has applied our events before the user's next letter reaches it.
+    settle: Duration,
+    proxy: CGEventTapProxy,
     source: CGEventSource,
     delay: Duration,
 }
 
 impl Poster {
-    fn new(delay_us: u64) -> Option<Self> {
+    fn new(proxy: CGEventTapProxy, delay_us: u64) -> Option<Self> {
         Some(Self {
+            mode: PostMode::from_env(),
+            settle: Duration::from_micros(
+                std::env::var("UNIKEY_SETTLE_US")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or_else(|| (delay_us * 4).max(6000)),
+            ),
+            proxy,
             source: CGEventSource::new(CGEventSourceStateID::HIDSystemState).ok()?,
             delay: Duration::from_micros(delay_us),
         })
@@ -66,7 +155,18 @@ impl Poster {
             ev.set_string(text);
         }
         ev.set_integer_value_field(EventField::EVENT_SOURCE_USER_DATA, OWN_EVENT);
-        ev.post(CGEventTapLocation::HID);
+        let via_hid = match self.mode {
+            PostMode::Proxy => false,
+            PostMode::Hid => true,
+            PostMode::Mixed => text.is_some(),
+        };
+        if via_hid {
+            ev.post(CGEventTapLocation::HID);
+        } else {
+            // SAFETY: `proxy` is the live proxy of the tap callback we are running in, and
+            // the event is a valid CGEvent we own.
+            unsafe { CGEventTapPostEvent(self.proxy, ev.as_ptr()) };
+        }
     }
 
     fn tap_key(&self, keycode: u16) {
@@ -103,6 +203,7 @@ impl Poster {
             self.tap_key(vk::DELETE);
         }
         self.type_text(text);
+        thread::sleep(self.settle);
     }
 }
 
@@ -128,7 +229,7 @@ pub fn install(state: Arc<Mutex<State>>, on_toggle: impl Fn() + Send + 'static) 
     let disabled = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&disabled);
 
-    let callback = move |_proxy, etype: CGEventType, event: &CGEvent| {
+    let callback = move |proxy: CGEventTapProxy, etype: CGEventType, event: &CGEvent| {
         match etype {
             CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput => {
                 flag.store(true, Ordering::SeqCst);
@@ -180,9 +281,12 @@ pub fn install(state: Arc<Mutex<State>>, on_toggle: impl Fn() + Send + 'static) 
                 on_toggle();
                 CallbackResult::Drop
             }
-            Action::Replace { backspaces, text } => match Poster::new(s.cfg.key_delay_us) {
+            Action::Replace { backspaces, text } => match Poster::new(proxy, s.cfg.key_delay_us) {
                 Some(poster) => {
-                    poster.replace(backspaces, &text, s.cfg.fix_autocomplete);
+                    // The space-and-extra-Backspace trick races in terminals and Electron apps and
+                    // eats letters there, so it is for browsers only.
+                    let fix = s.cfg.fix_autocomplete && frontmost_is_browser();
+                    poster.replace(backspaces, &text, fix);
                     CallbackResult::Drop
                 }
                 // Cannot type the replacement: keep the raw key rather than lose it.
@@ -217,4 +321,17 @@ pub fn install(state: Arc<Mutex<State>>, on_toggle: impl Fn() + Send + 'static) 
     CFRunLoop::get_current().add_source(&source, unsafe { kCFRunLoopCommonModes });
     tap.enable();
     Ok(Tap { tap, disabled })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_browsers_get_the_autocomplete_fix() {
+        assert!(is_browser("com.google.Chrome"));
+        assert!(is_browser("com.apple.Safari"));
+        assert!(!is_browser("com.apple.Terminal"));
+        assert!(!is_browser("com.dongthan.mettanote"));
+    }
 }

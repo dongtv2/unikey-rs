@@ -209,7 +209,11 @@ pub fn run(cfg: AppConfig, relaunched: bool) -> Result<()> {
         *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(500));
         match &tap {
             Some(t) => t.keep_alive(),
-            None if last_try.elapsed() >= Duration::from_secs(2) => {
+            // Stay quiet while the user is choosing in System Settings: every access request
+            // makes macOS reset the grant being chosen.
+            None if last_try.elapsed() >= Duration::from_secs(5)
+                && !tap::settings_is_frontmost() =>
+            {
                 last_try = Instant::now();
                 let now = Permissions::check();
                 if now != perms {
