@@ -83,8 +83,11 @@ mod tests {
 
     #[test]
     fn plist_runs_the_executable_at_login() {
-        let xml = plist(Path::new("/Applications/Unikey-RS.app/Contents/MacOS/unikey-macos"));
-        assert!(xml.contains("<string>/Applications/Unikey-RS.app/Contents/MacOS/unikey-macos</string>"));
+        let xml = plist(Path::new(
+            "/Applications/Unikey-RS.app/Contents/MacOS/unikey-macos",
+        ));
+        assert!(xml
+            .contains("<string>/Applications/Unikey-RS.app/Contents/MacOS/unikey-macos</string>"));
         assert!(xml.contains("<key>RunAtLoad</key>\n    <true/>"));
         assert!(xml.contains(LABEL));
     }

@@ -93,7 +93,13 @@ impl Ui {
         self.autostart.set_checked(launchagent::is_installed());
     }
 
-    fn on_menu(&self, id: &tray_icon::menu::MenuId, state: &mut State, has_tap: bool, perms: Permissions) -> bool {
+    fn on_menu(
+        &self,
+        id: &tray_icon::menu::MenuId,
+        state: &mut State,
+        has_tap: bool,
+        perms: Permissions,
+    ) -> bool {
         if id == self.permission.id() {
             open_privacy_settings();
         } else if id == self.toggle.id() {
@@ -129,7 +135,10 @@ fn relaunch() {
         return;
     };
     // Inside Unikey-RS.app/Contents/MacOS: reopen the bundle, otherwise the bare binary.
-    let bundle = exe.ancestors().nth(3).filter(|p| p.extension().is_some_and(|e| e == "app"));
+    let bundle = exe
+        .ancestors()
+        .nth(3)
+        .filter(|p| p.extension().is_some_and(|e| e == "app"));
     let script = match bundle {
         Some(_) => r#"sleep 1.5; exec open -n "$1" --args --relaunched"#,
         None => r#"sleep 1.5; exec "$1" --relaunched"#,
@@ -184,7 +193,10 @@ pub fn run(cfg: AppConfig, relaunched: bool) -> Result<()> {
     let mut tap = match install(&state) {
         Ok(t) => Some(t),
         Err(e) => {
-            eprintln!("[unikey-macos] {e:#} (accessibility={}, input_monitoring={})", perms.accessibility, perms.input_monitoring);
+            eprintln!(
+                "[unikey-macos] {e:#} (accessibility={}, input_monitoring={})",
+                perms.accessibility, perms.input_monitoring
+            );
             None
         }
     };

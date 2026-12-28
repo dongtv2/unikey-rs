@@ -741,15 +741,14 @@ impl Engine {
             return self.process_append(ev);
         }
 
-        if matches!(self.buffer[cur].form, WordForm::Vc | WordForm::Cvc) {
-            if matches!(
+        if matches!(self.buffer[cur].form, WordForm::Vc | WordForm::Cvc)
+            && matches!(
                 self.buffer[cur].cseq,
                 Some(ConSeq::C | ConSeq::Ch | ConSeq::P | ConSeq::T)
-            ) && matches!(tone, 2 | 3 | 4)
+            ) && matches!(tone, 2..=4)
             {
                 return self.process_append(ev);
             }
-        }
 
         let tone_offset = self.get_tone_position(vs, v_end == cur);
         let tone_pos = v_end + 1 - info.len + tone_offset;
@@ -1363,7 +1362,7 @@ impl Engine {
                 if matches!(
                     cs,
                     Some(ConSeq::C | ConSeq::Ch | ConSeq::P | ConSeq::T)
-                ) && matches!(tone, 2 | 3 | 4)
+                ) && matches!(tone, 2..=4)
                 {
                     return true;
                 }
