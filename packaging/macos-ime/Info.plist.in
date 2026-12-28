@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>UnikeyRS</string>
+  <key>CFBundleIdentifier</key><string>com.dongthan.inputmethod.unikey-rs</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>VI-RS</string>
+  <key>CFBundleDisplayName</key><string>VI-RS</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>InputMethodConnectionName</key><string>com.dongthan.inputmethod.unikey-rs_Connection</string>
+  <key>InputMethodServerControllerClass</key><string>UnikeyController</string>
+  <key>tsInputMethodIconFileKey</key><string>icon.tiff</string>
+  <key>TISIconIsTemplate</key><true/>
+  <key>ComponentInputModeDict</key>
+  <dict>
+    <key>tsInputModeListKey</key>
+    <dict>
+      <key>com.dongthan.inputmethod.unikey-rs.vi</key>
+      <dict>
+        <key>TISInputSourceID</key><string>com.dongthan.inputmethod.unikey-rs.vi</string>
+        <key>TISIntendedLanguage</key><string>vi</string>
+        <key>tsInputModeScriptKey</key><string>smUnicodeScript</string>
+        <key>tsInputModeIsVisibleKey</key><true/>
+        <key>tsInputModeDefaultStateKey</key><true/>
+        <key>tsInputModePrimaryInModeKey</key><true/>
+        <key>tsInputModeMenuIconFileKey</key><string>icon.tiff</string>
+        <key>tsInputModePaletteIconFileKey</key><string>icon.tiff</string>
+        <key>tsInputModeKeyEquivalentModifiersKey</key><integer>0</integer>
+      </dict>
+    </dict>
+    <key>tsVisibleInputModeOrderedArrayKey</key>
+    <array><string>com.dongthan.inputmethod.unikey-rs.vi</string></array>
+  </dict>
+</dict>
+</plist>

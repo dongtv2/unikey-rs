@@ -170,6 +170,24 @@ Lõi `unikey-core` là bản chuyển sang Rust (có chỉnh sửa) của `ukeng
 
 `unikey-macos` là app thanh menu: chặn phím bằng `CGEventTap`, đưa qua `unikey-core`, rồi gõ lại bằng sự kiện bàn phím tổng hợp. Dùng chung `~/.config/unikey-rs/config.toml` với bản Linux.
 
+### Bộ gõ "VI-RS" (InputMethodKit, khuyên dùng, không cần cấp quyền)
+
+Cài như một nguồn nhập của macOS, giống Telex của Apple: chữ đang gõ được gạch chân và chỉ gửi vào
+ứng dụng khi kết thúc từ, nên không mất chữ và **không cần quyền Trợ năng / Override**.
+
+```bash
+packaging/macos-ime/build-ime.sh     # tạo dist/UnikeyRS.app (universal)
+packaging/macos-ime/install.sh       # chép vào ~/Library/Input Methods
+```
+
+Sau đó đăng xuất/đăng nhập một lần, rồi vào Cài đặt → Bàn phím → Nguồn nhập → **+** → Tiếng Việt →
+**VI-RS**. Chuyển sang ABC để gõ tiếng Anh. Telex/VNI và kiểu bỏ dấu đổi trong menu nguồn nhập
+(hoặc `~/.config/unikey-rs/config.toml`). Bản tải về từ máy khác cần
+`xattr -dr com.apple.quarantine UnikeyRS.app` vì chưa notarize.
+
+Lõi Rust được nối với Swift qua crate `unikey-ffi` (giao diện C trong `crates/unikey-ffi/include/unikey.h`).
+Một số terminal (JetBrains, mettanote) tự vẽ con trỏ nên con trỏ đứng đầu từ khi từ còn gạch chân.
+
 ### Tải bản dựng sẵn
 
 Tải `Unikey-RS-<version>.dmg` (universal: Apple silicon + Intel) ở trang Releases, kéo `Unikey-RS.app` vào `/Applications`. App chưa được Apple notarize, nên nếu macOS chặn, chạy một lần:
