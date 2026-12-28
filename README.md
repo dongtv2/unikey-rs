@@ -163,3 +163,48 @@ Copyright (C) 2026 dongthan. Phát hành theo **GPL-3.0-or-later** (xem `LICENSE
 Lõi `unikey-core` là bản chuyển sang Rust (có chỉnh sửa) của `ukengine` trong [ibus-unikey](https://github.com/vn-input/ibus-unikey), Copyright (C) 2000-2005 Phạm Kim Long, LGPL-2.0-or-later.
 
 Đây là dự án độc lập, không liên kết với hoặc được bảo trợ bởi tác giả UniKey hay ibus-unikey.
+
+---
+
+## macOS (nhánh `dev/macos`)
+
+`unikey-macos` là app thanh menu: chặn phím bằng `CGEventTap`, đưa qua `unikey-core`, rồi gõ lại bằng sự kiện bàn phím tổng hợp. Dùng chung `~/.config/unikey-rs/config.toml` với bản Linux.
+
+### Đóng gói và cài
+
+```bash
+packaging/macos/build-app.sh     # tạo dist/Unikey-RS.app và dist/Unikey-RS-<version>.dmg
+```
+
+Kéo `Unikey-RS.app` vào `/Applications`, mở lần đầu bằng chuột phải → **Mở** (app ký ad-hoc, chưa notarize). Đặt `CODESIGN_IDENTITY="Developer ID Application: ..."` để ký bằng chứng chỉ thật.
+
+### Cấp quyền
+
+Cấp cho **Unikey-RS** tại **Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Trợ năng** và **Giám sát đầu vào**, rồi mở lại app. Kiểm tra bằng `Unikey-RS.app/Contents/MacOS/unikey-macos --check-permissions`.
+
+Chữ ký ad-hoc đổi sau mỗi lần build nên macOS đòi cấp quyền lại, thậm chí gạt app khỏi danh sách. Để quyền được giữ nguyên, `build-app.sh` tự dùng chứng chỉ code-signing local tên **Unikey-RS Local** nếu có trong keychain (tạo một lần bằng Keychain Access → Certificate Assistant → Create a Certificate → Code Signing), hoặc chứng chỉ bạn chỉ định qua `CODESIGN_IDENTITY`.
+
+### Chạy nền từ Terminal (khi macOS không giữ quyền cho app)
+
+Chạy từ Terminal thì app mượn quyền của Terminal:
+
+```bash
+packaging/macos/unikey-bg.sh start     # stop | restart | status
+```
+
+Log nằm ở `~/Library/Logs/unikey-rs.log`. Thoát `Unikey-RS.app` trước, vì chỉ cho một bản chạy cùng lúc.
+
+### Sử dụng
+
+- Chữ **VN** / **EN** trên thanh menu cho biết trạng thái; bấm vào để đổi kiểu gõ (Telex/VNI), kiểu đặt dấu, bật **Khởi động cùng macOS** hoặc thoát.
+- Bật/tắt tiếng Việt: **`Ctrl + Option + Z`**.
+- Cần bàn phím layout **U.S.**; để nguồn nhập macOS là U.S., đừng bật bộ gõ Telex/VNI của hệ thống kẻo gõ dấu 2 lần.
+- Tự khởi động: ghi `~/Library/LaunchAgents/com.dongthan.unikey-rs.plist` (hoặc `unikey-macos --install-agent` / `--uninstall-agent`).
+
+### Chạy từ dòng lệnh
+
+```bash
+cargo build --release -p unikey-macos
+target/release/unikey-macos --self-test   # không cần cấp quyền
+target/release/unikey-macos               # cấp quyền cho Terminal thay vì app
+```

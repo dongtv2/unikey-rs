@@ -3,7 +3,7 @@
 
 //! Multi-keyboard `evdev` capture loop, `Ctrl+Alt+Z` toggle, and clean ungrab on exit.
 
-use crate::config::AppConfig;
+use unikey_platform::config::AppConfig;
 use crate::emitter::{Emitter, VIRTUAL_DEVICE_NAME, VIRTUAL_PRODUCT_ID, VIRTUAL_VENDOR_ID};
 use crate::layout;
 use crate::keymap::{is_word_reset_key, keycode_to_ascii, ModifierState};

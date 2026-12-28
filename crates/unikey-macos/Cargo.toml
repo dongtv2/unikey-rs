@@ -1,0 +1,18 @@
+[package]
+name = "unikey-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "macOS Vietnamese input app (CGEventTap) built on unikey-core"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+unikey-core = { path = "../unikey-core" }
+unikey-platform = { path = "../unikey-platform" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+core-graphics = "0.25"
+tao = "0.34"
+tray-icon = "0.21"

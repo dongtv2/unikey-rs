@@ -1,0 +1,13 @@
+[package]
+name = "unikey-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Platform-independent pieces shared by the Unikey-RS front-ends (config)"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+unikey-core = { path = "../unikey-core" }
