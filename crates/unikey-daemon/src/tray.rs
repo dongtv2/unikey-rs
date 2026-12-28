@@ -3,7 +3,7 @@
 
 //! Top-bar V/E indicator (StatusNotifierItem; on GNOME via the AppIndicator extension).
 
-use crate::config::InputMethodArg;
+use unikey_platform::config::InputMethodArg;
 use ksni::blocking::{Handle, TrayMethods};
 use ksni::menu::{CheckmarkItem, MenuItem, RadioGroup, RadioItem, StandardItem, SubMenu};
 use std::process::{Command, Stdio};

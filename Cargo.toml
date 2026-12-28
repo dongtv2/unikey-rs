@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/unikey-core",
     "crates/unikey-daemon",
+    "crates/unikey-platform",
+    "crates/unikey-macos",
 ]
 
 [workspace.package]

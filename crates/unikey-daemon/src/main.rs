@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 dongthan
 
-mod config;
 mod daemon;
 mod emitter;
 mod keymap;
@@ -11,7 +10,7 @@ mod xkb;
 
 use anyhow::Result;
 use clap::Parser;
-use config::{AppConfig, InputMethodArg};
+use unikey_platform::config::{AppConfig, InputMethodArg};
 use unikey_core::{Engine, InputMethod, Options};
 
 #[derive(Debug, Parser)]
