@@ -2340,11 +2340,11 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "unikey-core"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "unikey-daemon"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2359,7 +2359,7 @@ dependencies = [
 
 [[package]]
 name = "unikey-ffi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "unikey-core",
  "unikey-platform",
@@ -2367,7 +2367,7 @@ dependencies = [
 
 [[package]]
 name = "unikey-macos"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2384,7 +2384,7 @@ dependencies = [
 
 [[package]]
 name = "unikey-platform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
