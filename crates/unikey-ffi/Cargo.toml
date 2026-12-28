@@ -1,0 +1,13 @@
+[package]
+name = "unikey-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "C interface to unikey-core for the macOS InputMethodKit front-end"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+unikey-core = { path = "../unikey-core" }
+unikey-platform = { path = "../unikey-platform" }
