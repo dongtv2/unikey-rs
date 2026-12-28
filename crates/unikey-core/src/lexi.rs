@@ -112,7 +112,8 @@ impl VnSym {
     /// Tone index matches `ukengine`: 0=none, 1=sắc, 2=huyền, 3=hỏi, 4=ngã, 5=nặng.
     pub fn to_unicode(self, caps: bool, tone: u8) -> char {
         let t = (tone as usize).min(5);
-        let ch = match (self, caps) {
+        
+        match (self, caps) {
             (Self::A, false) => ['a', 'á', 'à', 'ả', 'ã', 'ạ'][t],
             (Self::A, true) => ['A', 'Á', 'À', 'Ả', 'Ã', 'Ạ'][t],
             (Self::Ar, false) => ['â', 'ấ', 'ầ', 'ẩ', 'ẫ', 'ậ'][t],
@@ -186,7 +187,6 @@ impl VnSym {
             (Self::X, true) => 'X',
             (Self::Z, false) => 'z',
             (Self::Z, true) => 'Z',
-        };
-        ch
+        }
     }
 }

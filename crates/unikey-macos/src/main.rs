@@ -80,13 +80,30 @@ fn main() -> Result<()> {
     #[cfg(target_os = "macos")]
     if cli.check_permissions {
         let p = permissions::Permissions::check();
-        println!("Trợ năng (Accessibility):       {}", if p.accessibility { "đã cấp" } else { "CHƯA" });
-        println!("Giám sát đầu vào (Input Mon.):  {}", if p.input_monitoring { "đã cấp" } else { "CHƯA" });
+        println!(
+            "Trợ năng (Accessibility):       {}",
+            if p.accessibility {
+                "đã cấp"
+            } else {
+                "CHƯA"
+            }
+        );
+        println!(
+            "Giám sát đầu vào (Input Mon.):  {}",
+            if p.input_monitoring {
+                "đã cấp"
+            } else {
+                "CHƯA"
+            }
+        );
         return Ok(());
     }
     if cli.install_agent {
         let path = launchagent::install()?;
-        println!("Đã ghi {}; Unikey-RS sẽ tự chạy ở lần đăng nhập sau.", path.display());
+        println!(
+            "Đã ghi {}; Unikey-RS sẽ tự chạy ở lần đăng nhập sau.",
+            path.display()
+        );
         return Ok(());
     }
     if cli.uninstall_agent {

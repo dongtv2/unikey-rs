@@ -83,7 +83,11 @@ impl Handler {
     pub fn handle(&mut self, ev: KeyEvent) -> Action {
         // Ctrl+Option+Z toggles. Swallow the release too, or apps see a stray key-up.
         if ev.keycode == vk::ANSI_Z && ev.ctrl && ev.alt && !ev.cmd && !ev.shift {
-            return if ev.down { Action::Toggle } else { Action::Swallow };
+            return if ev.down {
+                Action::Toggle
+            } else {
+                Action::Swallow
+            };
         }
 
         if !ev.down {
@@ -121,14 +125,19 @@ impl Handler {
         }
 
         if self.engine.is_enabled() {
-            if let Some(ch) = keycode_to_ascii(ev.keycode, ev.shift, ev.caps_lock) {
-                let res = self.engine.process_char(ch);
-                if res.consumed {
-                    return Action::Replace {
-                        backspaces: res.backspaces,
-                        text: res.text,
-                    };
+            match keycode_to_ascii(ev.keycode, ev.shift, ev.caps_lock) {
+                Some(ch) => {
+                    let res = self.engine.process_char(ch);
+                    if res.consumed {
+                        return Action::Replace {
+                            backspaces: res.backspaces,
+                            text: res.text,
+                        };
+                    }
                 }
+                // Keypad digits, function keys and the like change the text (or the
+                // caret) without the engine seeing them: end the word.
+                None => self.engine.reset(),
             }
         }
         Action::Pass
@@ -327,6 +336,16 @@ mod tests {
         };
         assert_eq!(h.handle(repeat), Action::Pass);
         assert_eq!(h.handle(key(0x01)), Action::Pass);
+    }
+
+    #[test]
+    fn unmapped_keys_end_the_word() {
+        // Keypad 1 (kVK_ANSI_Keypad1 = 0x53) types a character the engine never sees; the
+        // word must end or the next Backspace would erase the wrong amount.
+        let mut h = Handler::new(&AppConfig::default());
+        type_text(&mut h, "a");
+        assert_eq!(h.handle(key(0x53)), Action::Pass);
+        assert_eq!(h.handle(key(0x01)), Action::Pass); // "s" is no longer a tone mark
     }
 
     #[test]

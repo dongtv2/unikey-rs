@@ -170,10 +170,18 @@ Lõi `unikey-core` là bản chuyển sang Rust (có chỉnh sửa) của `ukeng
 
 `unikey-macos` là app thanh menu: chặn phím bằng `CGEventTap`, đưa qua `unikey-core`, rồi gõ lại bằng sự kiện bàn phím tổng hợp. Dùng chung `~/.config/unikey-rs/config.toml` với bản Linux.
 
+### Tải bản dựng sẵn
+
+Tải `Unikey-RS-<version>.dmg` (universal: Apple silicon + Intel) ở trang Releases, kéo `Unikey-RS.app` vào `/Applications`. App chưa được Apple notarize, nên nếu macOS chặn, chạy một lần:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Unikey-RS.app
+```
+
 ### Đóng gói và cài
 
 ```bash
-packaging/macos/build-app.sh     # tạo dist/Unikey-RS.app và dist/Unikey-RS-<version>.dmg
+packaging/macos/build-app.sh     # tạo dist/Unikey-RS.app (universal) và dist/Unikey-RS-<version>.dmg
 ```
 
 Kéo `Unikey-RS.app` vào `/Applications`, mở lần đầu bằng chuột phải → **Mở** (app ký ad-hoc, chưa notarize). Đặt `CODESIGN_IDENTITY="Developer ID Application: ..."` để ký bằng chứng chỉ thật.

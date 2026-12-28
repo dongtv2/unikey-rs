@@ -9,8 +9,8 @@ use crate::state::State;
 use anyhow::{anyhow, Result};
 use core_foundation::runloop::{kCFRunLoopCommonModes, CFRunLoop};
 use core_graphics::event::{
-    CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions,
-    CGEventTapPlacement, CGEventType, CallbackResult, EventField,
+    CGEvent, CGEventFlags, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
+    CGEventType, CallbackResult, EventField,
 };
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 use std::process::{Command, Stdio};
@@ -25,11 +25,11 @@ const SPACE: u16 = 0x31;
 /// `CGEventKeyboardSetUnicodeString` carries at most 20 UTF-16 units.
 const MAX_UNITS_PER_EVENT: usize = 16;
 
-pub const PERMISSION_HELP: &str = "Không tạo được event tap. Hãy cấp quyền cho ứng dụng đang chạy \
-unikey-macos (Terminal, iTerm, hoặc Unikey-RS.app) tại:\n  \
-Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Trợ năng (Accessibility)\n  \
-Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Giám sát đầu vào (Input Monitoring)\n\
-rồi chạy lại.";
+pub const PERMISSION_HELP: &str = "Không tạo được event tap: ứng dụng chưa được phép điều khiển \
+bàn phím. Cấp quyền tại Cài đặt hệ thống > Quyền riêng tư & Bảo mật:\n  \
+- macOS 27: mục \"System & App Protection Override\" > Override System Protections\n  \
+- macOS cũ hơn: Trợ năng (Accessibility) và Giám sát đầu vào (Input Monitoring)\n\
+Nếu macOS không giữ quyền cho Unikey-RS.app, chạy từ Terminal: packaging/macos/unikey-bg.sh start";
 
 fn notify(enabled: bool, body: &str) {
     if !enabled {
