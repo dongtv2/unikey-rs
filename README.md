@@ -7,6 +7,20 @@ Bộ gõ tiếng Việt viết thuần bằng **Rust** (không `unsafe`), gồm:
 
 ---
 
+## Cài nhanh bằng một lệnh (macOS và Ubuntu/Debian)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dongtv2/unikey-rs/main/install.sh | bash
+```
+
+Script tự nhận biết hệ điều hành, tải bản mới nhất từ GitHub Releases và **kiểm tra SHA-256** trước khi cài:
+macOS cài bộ gõ VI-RS vào `~/Library/Input Methods`, Ubuntu/Debian (amd64) cài gói `.deb` bằng `apt`.
+Thêm `--dry-run` để chỉ tải và kiểm tra, `--uninstall` để gỡ:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dongtv2/unikey-rs/main/install.sh | bash -s -- --dry-run
+```
+
 ## Kiến trúc dự án
 
 ```text
